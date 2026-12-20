@@ -1,0 +1,5 @@
+# The only findings are the public Microsoft Edge TrustedClientToken (published by every open-source
+# client of the read-aloud endpoint), see THIRD_PARTY_NOTICES.md.
+[allowlist]
+description = "public Edge TrustedClientToken"
+regexes = ['''6A5AA1D4EAFF4E9FB37E23D68491D6F4''']

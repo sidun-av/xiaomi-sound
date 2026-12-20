@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" data-theme-color="light">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" data-theme-color="dark">
+<title>Колонка</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<script src="assets/js/theme.js"></script>
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<div class="app" id="app" data-conn="connecting">
+  <header class="topbar">
+    <div class="brand">
+      <h1 class="brand-title" data-i18n="title">Колонка</h1>
+      <span class="status" id="status" role="status" aria-live="polite"><span class="status-dot"></span><span class="status-text" data-i18n="conn.connecting">Подключение…</span></span>
+    </div>
+    <nav class="devices" id="devices" role="radiogroup" data-i18n-aria="dev.list" aria-label="Устройства" hidden></nav>
+    <div class="topbar-actions">
+      <div class="seg is-small" role="radiogroup" aria-label="Язык / Language" id="lang-switch">
+        <button type="button" role="radio" data-value="ru" aria-checked="true">RU</button>
+        <button type="button" role="radio" data-value="en" aria-checked="false">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="theme-btn" data-i18n-aria="theme.auto" aria-label="Тема: как в системе"></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" id="stage" aria-labelledby="stage-title">
+      <h2 class="visually-hidden" id="stage-title" data-i18n="stage.title">3D-модель колонки</h2>
+      <div class="stage-canvas" id="stage-canvas"></div>
+      <div class="stage-top">
+        <span class="chip chip-voice" id="voice-chip" hidden><span class="chip-dot"></span><span class="chip-text"></span></span>
+        <span class="chip chip-warn" id="mic-chip" hidden><span class="chip-icon" data-icon="micSlash"></span><span data-i18n="mic.offChip">Микрофон выключен</span></span>
+      </div>
+      <div class="stage-offline" id="stage-offline" hidden>
+        <span class="chip chip-offline"><span class="chip-icon" data-icon="wifiSlash"></span><span class="chip-text" data-i18n="offline.speaker">Колонка не в сети</span></span>
+      </div>
+      <div class="stage-caption">
+        <span class="stage-name" id="stage-name">Xiaomi Smart Speaker Pro</span>
+        <span class="stage-hint" id="stage-hint" data-i18n="stage.hint">Поверните мышью · нажимайте кнопки на крышке</span>
+      </div>
+      <div class="tip" id="tip" role="tooltip" hidden></div>
+      <div class="stage-fallback" id="stage-fallback" hidden data-i18n="stage.noWebgl">3D-вид недоступен в этом браузере</div>
+    </section>
+
+    <div class="col col-a">
+      <!-- Now playing -->
+      <section class="card" id="card-media" aria-labelledby="h-media">
+        <header class="card-h"><h2 id="h-media" data-i18n="media.title">Сейчас играет</h2><span class="card-note" id="media-source"></span></header>
+        <div class="np" id="np">
+          <div class="np-cover" id="np-cover"><img id="np-img" alt="" hidden><span class="np-cover-ph" data-icon="music"></span></div>
+          <div class="np-text">
+            <div class="np-title" id="np-title"></div>
+            <div class="np-artist" id="np-artist"></div>
+            <div class="np-album" id="np-album"></div>
+          </div>
+        </div>
+        <div class="transport">
+          <button type="button" class="icon-btn is-plain" data-media="prev" data-i18n-aria="media.prev" aria-label="Предыдущий трек"><span data-icon="backward"></span></button>
+          <button type="button" class="icon-btn is-big" id="btn-play" data-i18n-aria="media.play" aria-label="Играть"><span data-icon="play"></span></button>
+          <button type="button" class="icon-btn is-plain" data-media="next" data-i18n-aria="media.next" aria-label="Следующий трек"><span data-icon="forward"></span></button>
+        </div>
+      </section>
+
+      <!-- Volume -->
+      <section class="card" id="card-volume" aria-labelledby="h-volume">
+        <header class="card-h"><h2 id="h-volume" data-i18n="volume.title">Громкость</h2><span class="card-note num" id="vol-value">—</span></header>
+        <div class="vol-row">
+          <button type="button" class="icon-btn" id="btn-mute" aria-pressed="false" data-i18n-aria="volume.mute" aria-label="Выключить звук"><span data-icon="speaker"></span></button>
+          <input type="range" class="slider" id="vol" min="0" max="100" step="1" value="0" data-i18n-aria="volume.title" aria-label="Громкость">
+          <span class="vol-max" data-icon="speakerWave" aria-hidden="true"></span>
+        </div>
+      </section>
+
+      <!-- Voice -->
+      <section class="card only-native" id="card-voice" aria-labelledby="h-voice">
+        <header class="card-h"><h2 id="h-voice" data-i18n="voice.title">Голос</h2><span class="phase" id="voice-phase"><span class="phase-dot"></span><span class="phase-text"></span></span></header>
+        <div class="dialog" id="voice-dialog">
+          <div class="bubble is-me" id="voice-req" hidden><span class="bubble-who" data-i18n="voice.you">Вы</span><span class="bubble-text"></span></div>
+          <div class="bubble" id="voice-rep" hidden><span class="bubble-who" data-i18n="voice.assistant">Ассистент</span><span class="bubble-text"></span></div>
+          <p class="empty" id="voice-empty" data-i18n="voice.empty">Скажите «Окей, Набу», и здесь появится разговор.</p>
+        </div>
+        <form class="say" id="say-form" autocomplete="off">
+          <input type="text" class="field" id="say-text" maxlength="300" data-i18n-ph="voice.sayPh" placeholder="Спросить ассистента…" data-i18n-aria="voice.sayPh" aria-label="Спросить ассистента…">
+          <button type="submit" class="icon-btn is-tint" id="say-send" data-i18n-aria="voice.send" aria-label="Отправить"><span data-icon="arrowUp"></span></button>
+        </form>
+      </section>
+
+      <!-- Device -->
+      <section class="card only-native" id="card-device" aria-labelledby="h-device">
+        <header class="card-h"><h2 id="h-device" data-i18n="device.title">Колонка</h2></header>
+        <div class="group">
+          <label class="row"><span class="row-icon tint-red" data-icon="mic"></span><span class="row-body"><span class="row-title" data-i18n="device.mic">Микрофон</span><span class="row-sub" id="mic-sub"></span></span><span class="switch"><input type="checkbox" role="switch" id="sw-mic"><span class="switch-track"></span></span></label>
+          <label class="row"><span class="row-icon tint-blue" data-icon="bluetooth"></span><span class="row-body"><span class="row-title">Bluetooth</span><span class="row-sub" id="bt-sub"></span></span><span class="switch"><input type="checkbox" role="switch" id="sw-bt"><span class="switch-track"></span></span></label>
+          <label class="row"><span class="row-icon tint-indigo" data-icon="moon"></span><span class="row-body"><span class="row-title" data-i18n="device.night">Ночной режим</span><span class="row-sub" id="night-sub"></span></span><span class="switch"><input type="checkbox" role="switch" id="sw-night"><span class="switch-track"></span></span></label>
+          <div class="row row-times" id="night-times" hidden>
+            <label class="time"><span data-i18n="device.from">С</span><input type="time" id="night-start" class="field is-time"></label>
+            <label class="time"><span data-i18n="device.to">до</span><input type="time" id="night-stop" class="field is-time"></label>
+          </div>
+          <div class="row" id="presence-row" hidden><span class="row-icon tint-teal" data-icon="person"></span><span class="row-body"><span class="row-title" data-i18n="device.presence">Присутствие</span></span><span class="row-value" id="presence-val"></span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col col-b">
+      <!-- Lighting -->
+      <section class="card only-native" id="card-light" aria-labelledby="h-light">
+        <header class="card-h"><h2 id="h-light" data-i18n="light.title">Подсветка</h2><span class="card-note" id="light-note"></span></header>
+        <div class="ledbar" id="ledbar" aria-hidden="true"></div>
+        <div class="seg is-full" role="radiogroup" id="light-mode" data-i18n-aria="light.mode" aria-label="Режим подсветки">
+          <button type="button" role="radio" data-value="off" data-i18n="light.off">Выкл.</button>
+          <button type="button" role="radio" data-value="solid" data-i18n="light.solid">Цвет</button>
+          <button type="button" role="radio" data-value="effect" data-i18n="light.effect">Эффект</button>
+        </div>
+        <div class="effects" id="effects" role="radiogroup" data-i18n-aria="light.effects" aria-label="Эффекты"></div>
+        <div class="colorbox" id="colorbox">
+          <div class="wheel-wrap">
+            <canvas class="wheel" id="wheel" width="320" height="320" role="slider" tabindex="0" data-i18n-aria="light.wheel" aria-label="Цвет"></canvas>
+            <span class="wheel-knob" id="wheel-knob"></span>
+          </div>
+          <div class="swatches" id="swatches" role="radiogroup" data-i18n-aria="light.swatches" aria-label="Готовые цвета"></div>
+        </div>
+        <div class="row-slider">
+          <span class="row-label" data-i18n="light.brightness">Яркость</span>
+          <span data-icon="sunMin" class="dim" aria-hidden="true"></span>
+          <input type="range" class="slider" id="bright" min="1" max="255" step="1" value="128" data-i18n-aria="light.brightness" aria-label="Яркость">
+          <span data-icon="sunMax" class="dim" aria-hidden="true"></span>
+        </div>
+        <div class="group">
+          <label class="row"><span class="row-body"><span class="row-title" data-i18n="light.showVoice">Показывать голос</span><span class="row-sub" data-i18n="light.showVoiceSub">Полоса светится, когда колонка слушает и отвечает</span></span><span class="switch"><input type="checkbox" role="switch" id="sw-showvoice"><span class="switch-track"></span></span></label>
+          <label class="row"><span class="row-body"><span class="row-title" data-i18n="light.showVolume">Показывать громкость</span><span class="row-sub" data-i18n="light.showVolumeSub">Уровень на полосе при изменении громкости</span></span><span class="switch"><input type="checkbox" role="switch" id="sw-showvol"><span class="switch-track"></span></span></label>
+          <label class="row"><span class="row-body"><span class="row-title" data-i18n="light.showMusic">Подсвечивать звук</span><span class="row-sub" data-i18n="light.showMusicSub">Полоса играет вместе с музыкой: Bluetooth, AirPlay, ответы</span></span><span class="switch"><input type="checkbox" role="switch" id="sw-showmusic"><span class="switch-track"></span></span></label>
+          <label class="row"><span class="row-body"><span class="row-title" data-i18n="light.showBt">Показывать Bluetooth</span><span class="row-sub" data-i18n="light.showBtSub">Синяя вспышка при подключении и отключении</span></span><span class="switch"><input type="checkbox" role="switch" id="sw-showbt"><span class="switch-track"></span></span></label>
+        </div>
+      </section>
+
+      <!-- Equaliser -->
+      <section class="card only-native" id="card-eq" aria-labelledby="h-eq">
+        <header class="card-h"><h2 id="h-eq" data-i18n="eq.title">Эквалайзер</h2><button type="button" class="link-btn" id="eq-reset" data-i18n="eq.reset">Сбросить</button></header>
+        <div class="seg is-full" role="radiogroup" id="eq-presets" data-i18n-aria="eq.presets" aria-label="Пресеты"></div>
+        <div class="eq" id="eq"></div>
+        <div class="row-select">
+          <label class="row-label" for="amp" data-i18n="eq.amp">Звуковой режим</label>
+          <span class="select"><select id="amp"></select><span data-icon="chevronUpDown" aria-hidden="true"></span></span>
+        </div>
+      </section>
+
+      <!-- Admin -->
+      <section class="card only-native" id="card-admin" aria-labelledby="h-admin" hidden>
+        <header class="card-h"><h2 id="h-admin" data-i18n="admin.title">Диагностика</h2><button type="button" class="link-btn" id="diag-refresh" data-i18n="admin.refresh">Обновить</button></header>
+        <dl class="kv" id="diag"></dl>
+        <button type="button" class="btn is-destructive" id="btn-reboot"><span data-icon="restart"></span><span data-i18n="admin.reboot">Перезагрузить колонку</span></button>
+      </section>
+
+      <!-- Play together (Music Assistant groups) -->
+      <section class="card" id="card-group" aria-labelledby="h-group" hidden>
+        <header class="card-h"><h2 id="h-group" data-i18n="group.title">Играть вместе</h2><span class="card-note" id="group-note"></span></header>
+        <p class="card-sub" id="group-sub" data-i18n="group.sub">Одна и та же музыка на нескольких колонках — через Music Assistant</p>
+        <div class="group" id="group-list"></div>
+      </section>
+
+      <!-- About (other players) -->
+      <section class="card only-ha" id="card-info" aria-labelledby="h-info">
+        <header class="card-h"><h2 id="h-info" data-i18n="info.title">Об устройстве</h2></header>
+        <dl class="kv" id="info"></dl>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog class="confirm" id="confirm-reboot" aria-labelledby="cr-title">
+  <form method="dialog">
+    <h2 id="cr-title" data-i18n="admin.rebootQ">Перезагрузить колонку?</h2>
+    <p data-i18n="admin.rebootText">Музыка и голос прервутся примерно на минуту.</p>
+    <div class="confirm-actions">
+      <button value="cancel" class="btn" data-i18n="common.cancel">Отменить</button>
+      <button value="ok" class="btn is-destructive-filled" data-i18n="admin.rebootOk">Перезагрузить</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="alert" hidden></div>
+</body>
+</html>

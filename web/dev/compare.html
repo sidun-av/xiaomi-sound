@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Model vs reference (dev)</title>
+<style>
+  html, body { margin: 0; background: #f2f2f2; font: 14px -apple-system, system-ui, sans-serif; color: #333; }
+  .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), 1fr); gap: 12px; padding: 12px; }
+  figure { margin: 0; background: #fff; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  figure > div, figure > img { width: 100%; height: var(--h, 560px); object-fit: contain; background: #f3f3f3; }
+  figcaption { padding: 8px 12px; }
+</style>
+</head>
+<body>
+<!-- Dev page: the reference photo (?ref=URL) next to the model at a matching
+     camera (?az=deg&el=deg&led=#rrggbb&fov=deg). Not embedded in production. -->
+<div class="grid" id="grid"></div>
+<script type="module">
+  import { Speaker3D } from '../assets/js/speaker3d.js';
+  import { HomePodModel } from '../assets/js/homepod3d.js';
+  const q = new URLSearchParams(location.search);
+  const views = JSON.parse(q.get('views') || '[]');
+  const grid = document.getElementById('grid');
+  document.documentElement.style.setProperty('--cols', q.get('cols') || 2);
+  document.documentElement.style.setProperty('--h', (q.get('h') || 560) + 'px');
+  window.ready = 0;
+  for (const v of views) {
+    const fig = document.createElement('figure');
+    if (v.ref) {
+      fig.innerHTML = `<img src="${v.ref}"><figcaption>Reference: ${v.label || ''}</figcaption>`;
+    } else {
+      const box = document.createElement('div');
+      fig.appendChild(box);
+      const cap = document.createElement('figcaption');
+      cap.textContent = 'Model: ' + (v.label || '');
+      fig.appendChild(cap);
+      grid.appendChild(fig);
+      const s = new Speaker3D(box, {});
+      if (v.device === 'homepod_mini') {
+        // ?views=[{"device":"homepod_mini","color":"white","playing":true,"siri":false,"az":0,"el":12}]
+        const hp = new HomePodModel({ renderer: s.renderer, color: v.color || 'space_gray', reduceMotion: true });
+        s.addDevice('homepod_mini', hp);
+        (window.__hps = window.__hps || []).push(hp);
+        s.showDevice('homepod_mini', { animate: false });
+        hp.setState({ playing: !!v.playing, siri: !!v.siri, volume: 30 });
+        if (v.glowT !== undefined) hp.update(1, v.glowT);
+      }
+      s.setBackground(v.bg || '#f3f3f3');
+      s.lastUser = performance.now() + 1e9; // no sway
+      s.reduceMotion = true;
+      const led = v.led || '#000000';
+      s.setLeds(Array(12).fill(led));
+      if (v.leds) s.setLeds(v.leds);
+      // after the first resize (it re-fits the camera)
+      setTimeout(() => {
+        const dist = s.camera.position.distanceTo(s.target) * (v.zoom || 1);
+        if (v.ty !== undefined) { s.target.y = v.ty; s.controls.target.y = v.ty; }
+        const az = (v.az ?? 30) * Math.PI / 180, el = (v.el ?? 20) * Math.PI / 180;
+        s.controls.minDistance = 0; s.controls.maxDistance = 100;
+        s.controls.minPolarAngle = 0; s.controls.maxPolarAngle = Math.PI;
+        s.camera.position.set(s.target.x + dist * Math.cos(el) * Math.sin(az), s.target.y + dist * Math.sin(el), s.target.z + dist * Math.cos(el) * Math.cos(az));
+        s.camera.lookAt(s.target);
+      }, 300);
+      setTimeout(() => window.ready++, 1200);
+      continue;
+    }
+    grid.appendChild(fig);
+  }
+</script>
+</body>
+</html>

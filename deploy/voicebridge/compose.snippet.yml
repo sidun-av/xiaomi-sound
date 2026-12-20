@@ -1,0 +1,32 @@
+# Service to add to the docker compose stack (next to hub).
+#
+# Secrets file /etc/xiaomi-sound/xiaomi-sound.env must contain (in addition to
+# the hub's own variables):
+#   GROQ_API_KEY=gsk_...
+# Optional tuning goes into `environment:` below (see docs/voicebridge.md).
+services:
+  voicebridge:
+    image: xiaomi-sound/voicebridge:latest # built locally from deploy/voicebridge/Dockerfile (copy-only)
+    container_name: voicebridge
+    restart: unless-stopped
+    network_mode: host # Wyoming :10300 and /healthz :10301 on the host's address
+    env_file:
+      - /etc/xiaomi-sound/xiaomi-sound.env
+    environment:
+      LISTEN: ":10300"
+      HEALTH_LISTEN: ":10301"
+      TZ: UTC
+      # TTS_VOICE_RU: ru-RU-SvetlanaNeural
+      # TTS_VOICE_EN: en-US-AvaNeural
+      # STT_PROMPT: "Turn on the kitchen light. Включи свет на кухне."
+      # LOG_TEXT: "0" # 1 = also log transcripts and spoken text (private!)
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

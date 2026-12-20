@@ -1,0 +1,12 @@
+/bin/
+/dist/
+/deploy/build/
+*.log
+.env
+*.env
+!example.env
+.claude/
+.DS_Store
+web/dev/ref/*
+!web/dev/ref/.gitignore
+node_modules/

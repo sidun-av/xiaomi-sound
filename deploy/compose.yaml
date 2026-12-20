@@ -1,0 +1,30 @@
+# docker compose stack for the hub. Build context = the directory holding this file,
+# the Dockerfile and the outputs of deploy/build.sh (hub, ffmpeg, data/).
+services:
+  hub:
+    build: .
+    image: xiaomi-sound-hub:latest
+    container_name: xiaomi-sound
+    # host network: HA reaches the ESPHome API on :6053, your reverse proxy the panel on :8790,
+    # and the hub dials the speaker (SPEAKER_ADDR) directly
+    network_mode: host
+    restart: unless-stopped
+    env_file:
+      - /etc/xiaomi-sound/xiaomi-sound.env
+    volumes:
+      - xiaomi-sound-data:/data
+    healthcheck:
+      test: ["CMD", "/hub", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+
+volumes:
+  xiaomi-sound-data:
