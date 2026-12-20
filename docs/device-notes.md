@@ -36,7 +36,7 @@ spkd exits on SIGTERM).
 
 Microphone mute is a software mute of the `pns` service on the stock firmware
 (`ubus call microphone mute` restarts `pns`!). spkd never calls it: mute just stops the mic stream
-and lights the LED ring red.
+and lights the two middle LEDs red.
 
 ## Time zone
 

@@ -286,7 +286,8 @@ func (e *Engine) render(now time.Time) (Frame, int) {
 		}
 	}
 	if e.micMuted {
-		f[0] = RGB{255, 0, 0}
+		// the two middle LEDs, like the stock firmware's mic-off indicator
+		f[N/2-1], f[N/2] = RGB{255, 0, 0}, RGB{255, 0, 0}
 		boost(60)
 	}
 	if e.night {

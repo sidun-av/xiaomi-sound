@@ -252,8 +252,8 @@ func TestEngineNightMicMuteAndFrameEvent(t *testing.T) {
 	if out.gcc >= 100 {
 		t.Errorf("night mode should dim: gcc=%d", out.gcc)
 	}
-	if out.pixels[0] != (RGB{255, 0, 0}) {
-		t.Errorf("mic muted indicator missing: %v", out.pixels[0])
+	if out.pixels[N/2-1] != (RGB{255, 0, 0}) || out.pixels[N/2] != (RGB{255, 0, 0}) || out.pixels[0] == (RGB{255, 0, 0}) {
+		t.Errorf("mic muted indicator must be the two middle LEDs: %v", out.pixels)
 	}
 	if len(frames) != 1 || frames[0][1] == "#ffffff" {
 		t.Fatalf("frame event should carry dimmed colours, got %v", frames)
